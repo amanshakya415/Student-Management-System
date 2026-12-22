@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Student Management</title>
+<style>body{font-family:sans-serif;max-width:700px;margin:30px auto;padding:0 16px}td,th{border:1px solid #ccc;padding:6px}table{border-collapse:collapse;width:100%;margin-top:12px}</style>
+<h2>Student Management System</h2>
+<form id="form">
+  <input name="name" placeholder="Name" required>
+  <input name="email" type="email" placeholder="Email" required>
+  <input name="marks" type="number" min="0" max="100" placeholder="Marks" required>
+  <select name="course_id" id="course"></select>
+  <button>Add</button>
+</form>
+<p><input id="search" placeholder="Search by name"></p>
+<table><thead><tr><th>Name</th><th>Email</th><th>Course</th><th>Marks</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const $ = id => document.getElementById(id);
+async function api(url, method = 'GET', body) {
+  const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) alert(data.error || 'Request failed');
+  return data;
+}
+function button(text, onClick) {
+  const b = document.createElement('button');
+  b.textContent = text;
+  b.onclick = onClick;
+  return b;
+}
+async function load() {
+  const list = await api('/students?search=' + encodeURIComponent($('search').value));
+  $('rows').replaceChildren(...list.map(s => {
+    const tr = document.createElement('tr');
+    for (const v of [s.name, s.email, s.course, s.marks]) tr.insertCell().textContent = v;
+    tr.insertCell().append(
+      button('Edit', async () => {
+        const marks = prompt('New marks', s.marks);
+        if (marks) { await api('/students/' + s.id, 'PUT', { marks }); load(); }
+      }),
+      button('Delete', async () => {
+        if (confirm('Delete ' + s.name + '?')) { await api('/students/' + s.id, 'DELETE'); load(); }
+      })
+    );
+    return tr;
+  }));
+}
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  await api('/students', 'POST', Object.fromEntries(new FormData(e.target)));
+  e.target.reset();
+  load();
+};
+$('search').oninput = load;
+api('/courses').then(cs => cs.forEach(c => $('course').add(new Option(c.name, c.id))));
+load();
+</script>

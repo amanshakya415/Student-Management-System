@@ -1,0 +1,18 @@
+CREATE DATABASE IF NOT EXISTS student_db;
+USE student_db;
+
+CREATE TABLE courses (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE students (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  marks INT NOT NULL CHECK (marks BETWEEN 0 AND 100),
+  course_id INT NOT NULL,
+  FOREIGN KEY (course_id) REFERENCES courses(id)
+);
+
+INSERT INTO courses (name) VALUES ('CSE'), ('IT'), ('ECE');
